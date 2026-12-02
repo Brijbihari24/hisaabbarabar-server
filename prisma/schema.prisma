@@ -12,6 +12,11 @@ enum MemberRole {
   MEMBER
 }
 
+enum SplitType {
+  EQUAL
+  EXACT
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String
@@ -19,10 +24,15 @@ model User {
   passwordHash String?
   googleId     String?  @unique
   createdAt    DateTime @default(now())
-  updatedAt    DateTime
+  updatedAt    DateTime @updatedAt
 
-  groupsCreated Group[]
-  membership    Member[]
+  groupsCreated       Group[]
+  memberships         Member[]
+  paidExpenses        Expense[]
+  expenseSplits       ExpenseSplit[]
+  settlementsPaid     Settlement[]   @relation("SettlementPaidBy")
+  settlementsReceived Settlement[]   @relation("SettlementPaidTo")
+  invitesCreated      GroupInvite[]
 
   @@map("users")
 }
@@ -32,10 +42,13 @@ model Group {
   name        String
   createdById String   @db.Uuid
   createdAt   DateTime @default(now())
-  updatedAt   DateTime
+  updatedAt   DateTime @updatedAt
 
-  createdBy User     @relation(fields: [createdById], references: [id])
-  members   Member[]
+  createdBy   User          @relation(fields: [createdById], references: [id])
+  members     Member[]
+  expenses    Expense[]
+  settlements Settlement[]
+  invites     GroupInvite[]
 
   @@map("groups")
 }
@@ -54,4 +67,69 @@ model Member {
   @@unique([groupId, userId])
   @@index([userId])
   @@map("members")
+}
+
+model Expense {
+  id          String    @id @default(uuid()) @db.Uuid
+  groupId     String    @db.Uuid
+  paidById    String    @db.Uuid
+  description String
+  amount      Int
+  splitType   SplitType
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  group  Group          @relation(fields: [groupId], references: [id])
+  paidBy User           @relation(fields: [paidById], references: [id])
+  splits ExpenseSplit[]
+
+  @@index([groupId])
+  @@map("expenses")
+}
+
+model ExpenseSplit {
+  id          String @id @default(uuid()) @db.Uuid
+  expenseId   String @db.Uuid
+  userId      String @db.Uuid
+  shareAmount Int
+
+  expense Expense @relation(fields: [expenseId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([expenseId, userId])
+  @@index([userId])
+  @@map("expense_splits")
+}
+
+model Settlement {
+  id        String   @id @default(uuid()) @db.Uuid
+  groupId   String   @db.Uuid
+  paidById  String   @db.Uuid
+  paidToId  String   @db.Uuid
+  amount    Int
+  createdAt DateTime @default(now())
+
+  group  Group @relation(fields: [groupId], references: [id])
+  paidBy User  @relation("SettlementPaidBy", fields: [paidById], references: [id])
+  paidTo User  @relation("SettlementPaidTo", fields: [paidToId], references: [id])
+
+  @@index([groupId])
+  @@map("settlements")
+}
+
+model GroupInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  groupId     String    @db.Uuid
+  token       String    @unique
+  createdById String    @db.Uuid
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  group     Group @relation(fields: [groupId], references: [id])
+  createdBy User  @relation(fields: [createdById], references: [id])
+
+  @@index([groupId])
+  @@map("group_invites")
 }
