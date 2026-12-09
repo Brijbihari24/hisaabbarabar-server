@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+DATABASE_URL: z.string().startsWith("postgresql://")
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(5000),
