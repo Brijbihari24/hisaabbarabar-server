@@ -16,7 +16,7 @@ router.get('/health/db', async (req, res) => {
     });
   } catch (err) {
     console.log('====================================');
-    console.log("error ->", err);
+    console.log('error ->', err);
     console.log('====================================');
     res.status(503).json({
       status: 'error',
