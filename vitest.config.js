@@ -5,6 +5,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
+      JWT_SECRET: 'test-secret-test-secret-test-secret-123',
     },
   },
 });
