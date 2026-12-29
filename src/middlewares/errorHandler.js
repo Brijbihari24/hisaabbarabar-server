@@ -11,6 +11,7 @@ export function errorHandler(err, req, res, _next) {
     error: {
       code: err.code || (status === 500 ? 'INTERNAL_ERROR' : 'ERROR'),
       message: status === 500 ? 'Something went wrong' : err.message,
+      ...(err.details && { details: err.details }),
     },
   });
 }
